@@ -1,3 +1,4 @@
+-- Active: 1789981270972@@127.0.0.1@3306@dwes_tienda
 DROP DATABASE IF EXISTS dwes_tienda;
 CREATE DATABASE IF NOT EXISTS dwes_tienda
     CHARACTER SET utf8mb4
@@ -7,7 +8,7 @@ USE dwes_tienda;
 
 DROP TABLE IF EXISTS categorias;
 CREATE TABLE IF NOT EXISTS categorias (
-    id     INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    id     INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     nombre VARCHAR(50)  NOT NULL UNIQUE
 ) ENGINE=InnoDB;
 
@@ -21,8 +22,8 @@ CREATE TABLE IF NOT EXISTS productos (
     categoria_id INT UNSIGNED  NOT NULL,
     
     create_up    TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    update_up    TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP
-    KEY idx_productos_categoria (categoria_id),
+    update_up    TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+   
     FOREIGN KEY (categoria_id) REFERENCES categorias (id)
         ON UPDATE CASCADE ON DELETE RESTRICT
 ) ENGINE=InnoDB;
