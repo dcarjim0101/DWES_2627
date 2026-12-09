@@ -1,50 +1,45 @@
 <?php
 
-/*
-    Controlador: update.php
-    Descripción: acutaliza los detalles de un producto
-    Parámetros en URL (método GET):
-        - id - producto que quiero actualizar
-*/
-
 declare(strict_types=1);
 
-// Carga configuración de la BD, la clase Conexion y el modelo Producto
-require_once 'config/configDB.php';
-require_once 'class/Conexion.php';
-require_once 'class/Producto.php';
-require_once 'models/ProductoModel.php';
+// Cargar configuración, clases y modelo
+require_once __DIR__ . '/config/configDB.php';
+require_once __DIR__ . '/class/Conexion.php';
+require_once __DIR__ . '/class/Producto.php';
+require_once __DIR__ . '/models/ProductoModel.php';
 
-// Obtengo el id del producto
-$id = $_GET['id'] ?? null; 
+try {
+    // Id del producto a actualizar
+    $id = (int) ($_GET['id'] ?? 0);
 
-// Recoger datos del formulario
-$nombre = $_POST['nombre'] ?? null;
-$descripcion = $_POST['descripcion'] ?? null;
-$precio = $_POST['precio'] ?? null;
-$stock = $_POST['stock'] ?? null;
-$categoria_id = $_POST['categoria_id'] ?? null;
+    // Datos del formulario
+    $nombre = $_POST['nombre'] ?? null;
+    $descripcion = $_POST['descripcion'] ?? null;
+    $precio = (float) ($_POST['precio'] ?? 0);
+    $stock = (int) ($_POST['stock'] ?? 0);
+    $categoria_id = (int) ($_POST['categoria_id'] ?? 0);
 
-// Validamos los detalles del formulario
+    $producto = new Producto(null, $nombre, $descripcion, $precio, $stock, $categoria_id);
 
-// Creo un objeto de la clase producto a partir de los detalles del formulario
-$producto = new Producto (
-    null,
-    $nombre,
-    $descripcion,
-    $precio,
-    $stock,
-    $categoria_id
-);
+    $db = new Conexion();
+    $productoModel = new ProductoModel($db->getConexion());
 
-// Crear conexión
-$db = new Conexion();
+    // Actualizar el producto
+    if ($productoModel->updateProducto($producto, $id)) {
+        $notify = 'Producto actualizado correctamente';
+    } else {
+        $error = 'Error al actualizar el producto';
+    }
 
-// Cargar el modelo
-$productoModel = new ProductoModel($db->getConexion());
+    $productos = $productoModel->obtenerProductos();
 
-// Acutalizo el producto
-$producto = $productoModel->updateProducto($producto, $id);
-
-// Carga de la vista 
-require_once __DIR__ . '/views/index.view.php';
+    require_once __DIR__ . '/views/index.view.php';
+} catch (Exception $e) {
+    // Mostrar el error
+    require_once __DIR__ . '/views/error.view.php';
+} finally {
+    // Cerrar la conexión
+    if (isset($db)) {
+        $db->cerrarConexion();
+    }
+}

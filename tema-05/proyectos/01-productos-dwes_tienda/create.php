@@ -1,57 +1,42 @@
 <?php
 
-/*
-    Controlador: create.php
-    Descripción: Añade un nuevo producto a la tabla productos
-*/
-
 declare(strict_types=1);
 
-// Carga configuración de la BD, la clase Conexion y el modelo Producto
-require_once 'config/configDB.php';
-require_once 'class/Conexion.php';
-require_once 'class/Producto.php';
-require_once 'models/ProductoModel.php';
+// Cargar configuración, clases y modelo
+require_once __DIR__ . '/config/configDB.php';
+require_once __DIR__ . '/class/Conexion.php';
+require_once __DIR__ . '/class/Producto.php';
+require_once __DIR__ . '/models/ProductoModel.php';
 
-// Obtengo los detalles del producto desde el formulario
+try {
+    // Datos del formulario
+    $nombre = $_POST['nombre'] ?? null;
+    $descripcion = $_POST['descripcion'] ?? null;
+    $precio = (float) ($_POST['precio'] ?? 0);
+    $stock = (int) ($_POST['stock'] ?? 0);
+    $categoria_id = (int) ($_POST['categoria_id'] ?? 0);
 
-// Recoger datos del formulario
-$nombre = $_POST['nombre'] ?? null;
-$descripcion = $_POST['descripcion'] ?? null;
-$precio = $_POST['precio'] ?? null;
-$stock = $_POST['stock'] ?? null;
-$categoria_id = $_POST['categoria_id'] ?? null;
+    $producto = new Producto(null, $nombre, $descripcion, $precio, $stock, $categoria_id);
 
+    $db = new Conexion();
+    $productoModel = new ProductoModel($db->getConexion());
 
-// Sin validación
+    // Añadir el producto
+    if ($productoModel->createProducto($producto)) {
+        $notify = 'Producto añadido correctamente';
+    } else {
+        $error = 'Error al añadir el nuevo producto';
+    }
 
-// Creo un objeto de la clase producto a partir de los detalles del formulario
-$producto = new Producto (
-    null,
-    $nombre,
-    $descripcion,
-    $precio,
-    $stock,
-    $categoria_id
-);
+    $productos = $productoModel->obtenerProductos();
 
-// Crear conexión
-$db = new Conexion();
-
-// Cargar el modelo
-
-// Crear un objeto de la clase Producto
-// Se le pasa la conexión.
-$productoModel = new ProductoModel($db->getConexion());
-
-// Uso el método createProducto para añadir nuevo producto
-// Devuelve el id del nuevo producto
-if ($productoModel->createProducto($producto)){
-    $notify = 'Producto añadido correctamente';
-} else {
-    $error = 'Error al añadir el nuevo producto';
-};
-
-
-// Carga de la vista 
-require_once __DIR__ . '/views/index.view.php';
+    require_once __DIR__ . '/views/index.view.php';
+} catch (Exception $e) {
+    // Mostrar el error
+    require_once __DIR__ . '/views/error.view.php';
+} finally {
+    // Cerrar la conexión
+    if (isset($db)) {
+        $db->cerrarConexion();
+    }
+}

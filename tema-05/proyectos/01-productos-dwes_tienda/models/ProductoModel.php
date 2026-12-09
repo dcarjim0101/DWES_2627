@@ -6,21 +6,16 @@ class ProductoModel
 {
     private mysqli $conexion;
 
-    /**
-     * Constructor: recibe la conexión mediante inyección de dependencias.
-     */
+    // Recibe la conexión
     public function __construct(mysqli $conexion)
     {
         $this->conexion = $conexion;
     }
 
-    /**
-     * Obtiene todos los productos.
-     */
+    // Todos los productos con el nombre de su categoría
     public function obtenerProductos(): mysqli_result
     {
         try {
-
             $sql = '
                 SELECT
                     productos.id,
@@ -36,9 +31,7 @@ class ProductoModel
             ';
 
             return $this->conexion->query($sql);
-
         } catch (mysqli_sql_exception $e) {
-
             throw new Exception(
                 'Error al obtener los productos: ' . $e->getMessage(),
                 (int) $e->getCode(),
@@ -47,169 +40,207 @@ class ProductoModel
         }
     }
 
-    /**
-     * Obtiene todos los productos.
-     */
-    public function obtenerCategorias(): mysqli_result
+    // Todas las categorías (array asociativo)
+    public function obtenerCategorias(): array
     {
         try {
+            $sql = 'SELECT id, nombre AS categoria FROM categorias ORDER BY nombre ASC';
 
-            $sql = "SELECT id, nombre as categoria FROM categorias ORDER BY nombre ASC";
-
-            // Ejecuto Prepare
-            // Devuelve un objeto de la clase mysqli_stmt
-            $stmt = $this->conexion->prepare($sql);
-
-            // Ejecuto el  comando sql
-            $stmt->execute();
-
-            // Array asociativo con las categorias
-            // Obtengo objeto de la clase mysqli_result
-            $temas = $stmt->fetchAll(MYSQLI_ASSOC);
-
-            // devuelvo el array asociativo
-            return $temas;
+            return $this->conexion->query($sql)->fetch_all(MYSQLI_ASSOC);
         } catch (mysqli_sql_exception $e) {
-
             throw new Exception(
                 'Error al obtener las categorias: ' . $e->getMessage(),
                 (int) $e->getCode(),
                 $e
             );
-        } 
+        }
     }
 
-    /*
-        Método: createProducto
-        Descripción: Añade nuevo producto a la tabla productos
-        Parámetros:
-            - $producto: objeto de la clase Producto
-    */
-    public function createProducto(Producto $producto){
-
+    // Añade un producto
+    public function createProducto(Producto $producto): bool
+    {
         try {
+            $prepare_sql = '
+                INSERT INTO productos (
+                    id,
+                    nombre,
+                    descripcion,
+                    precio,
+                    stock,
+                    categoria_id
+                ) VALUES (null, ?, ?, ?, ?, ?)
+            ';
 
-        $prepare_sql = '
-            INSERT INTO productos (
-                id,
-                nombre,
-                descripcon,
-                precio,
-                stock,
-                categoria_id
-            ) VALUES (null, ?, ?, ?, ?, ?)
-        ';
+            $stmt = $this->conexion->prepare($prepare_sql);
 
-        // Obtengo objeto clase mysqli_stmt
-        $stmt = $this->conexion->prepare($prepare_sql);
+            $stmt->bind_param(
+                'ssdii',
+                $producto->nombre,
+                $producto->descripcion,
+                $producto->precio,
+                $producto->stock,
+                $producto->categoria_id
+            );
 
-        // Vincular parámetros con el objeto $producto
-        $stmt->bind_param(
-            'ssdii',
-            $producto->nombre,
-            $producto->descripcion,
-            $producto->precio,
-            $producto->stock,
-            $producto->categoria_id    
-        );
-
-        return $stmt->execute();
-
+            return $stmt->execute();
         } catch (mysqli_sql_exception $e) {
-
             throw new Exception(
                 'Error al añadir nuevo producto: ' . $e->getMessage(),
                 (int) $e->getCode(),
                 $e
             );
-        } 
-
+        }
     }
 
-    /*
-        Método: readProducto($id)
-        Descripción: Obtiene en un objeto de la clase producto, todos los detalles del 
-        producto a editar
-        Parámetros:
-            - $id - producto
-        Devuelve:
-            - Objeto de la clase producto
-    */
-    public function readProducto(int $id){
-
+    // Devuelve un objeto Producto a partir de su id
+    public function readProducto(int $id): ?Producto
+    {
         try {
+            $prepare_sql = '
+                SELECT id, nombre, descripcion, precio, stock, categoria_id
+                FROM productos WHERE id = ? LIMIT 1
+            ';
 
-        $prepare_sql = '
-            SELECT id, nombre, descripcion, precio, stock, categoria_id 
-            FROM productos WHERE id = ? LIMIT 1;
-        ';
+            $stmt = $this->conexion->prepare($prepare_sql);
+            $stmt->bind_param('i', $id);
+            $stmt->execute();
 
-        // Obtengo objeto clase mysqli_stmt
-        $stmt = $this->conexion->prepare($prepare_sql);
-
-        // Vincular parámetros con el objeto $producto
-        $stmt->bind_param(
-            'i',
-            $id   
-        );
-
-        $stmt->execute();
-
-        return $stmt->fetch();
-
+            return $stmt->get_result()->fetch_object('Producto');
         } catch (mysqli_sql_exception $e) {
-
             throw new Exception(
-                'Error al añadir nuevo producto: ' . $e->getMessage(),
+                'Error al obtener el producto: ' . $e->getMessage(),
                 (int) $e->getCode(),
                 $e
             );
-        } 
-
+        }
     }
 
-    /*
-        Método: updateProducto($producto, $id)
-        Descripción: actualiza los detalles de un producto
-        Parámetros:
-            - $producto (objeto de la clase Producto)
-            - $id - id del producto
-    */
-    public function updateProducto(Producto $producto, int $id){
+    // Actualiza un producto
+    public function updateProducto(Producto $producto, int $id): bool
+    {
         try {
+            $prepare_sql = '
+                UPDATE productos SET
+                    nombre = ?,
+                    descripcion = ?,
+                    precio = ?,
+                    stock = ?,
+                    categoria_id = ?
+                WHERE id = ?
+            ';
 
-        $prepare_sql = '
-            UPDATE productos SET
-                nombre = ?,
-                descripcion = ?,
-                precio = ?,
-                stock = ?,
-                categoria_id = ?
-            WHERE id = ?
-        ';
+            $stmt = $this->conexion->prepare($prepare_sql);
 
-        // Obtengo objeto clase mysqli_stmt
-        $stmt = $this->conexion->prepare($prepare_sql);
+            $stmt->bind_param(
+                'ssdiii',
+                $producto->nombre,
+                $producto->descripcion,
+                $producto->precio,
+                $producto->stock,
+                $producto->categoria_id,
+                $id
+            );
 
-        // Vincular parámetros con el objeto $producto
-        $stmt->bind_param('ssdiii',
-            $producto->nombre,
-            $producto->descripcion,
-            $producto->precio,
-            $producto->stock,
-            $producto->categoria_id,
-            $id
-        );
-
-        return $stmt->execute();
-
+            return $stmt->execute();
         } catch (mysqli_sql_exception $e) {
-
             throw new Exception(
-                'Error al añadir nuevo producto: ' . $e->getMessage(),
+                'Error al actualizar el producto: ' . $e->getMessage(),
                 (int) $e->getCode(),
                 $e
             );
-        } 
+        }
+    }
+
+    // Elimina un producto
+    public function deleteProducto(int $id): bool
+    {
+        try {
+            $stmt = $this->conexion->prepare('DELETE FROM productos WHERE id = ? LIMIT 1');
+            $stmt->bind_param('i', $id);
+
+            return $stmt->execute();
+        } catch (mysqli_sql_exception $e) {
+            // Si el producto está en linea_pedido salta esta excepción
+            throw new Exception(
+                'Error al eliminar el producto: ' . $e->getMessage(),
+                (int) $e->getCode(),
+                $e
+            );
+        }
+    }
+
+    // Productos ordenados por el número de columna (1 a 6)
+    public function orderProductos(int $criterio): mysqli_result
+    {
+        try {
+            // Si el criterio no es válido se ordena por id
+            if ($criterio < 1 || $criterio > 6) {
+                $criterio = 1;
+            }
+
+            $sql = "
+                SELECT
+                    productos.id,
+                    productos.nombre,
+                    productos.descripcion,
+                    categorias.nombre AS categoria,
+                    productos.stock,
+                    productos.precio
+                FROM productos
+                INNER JOIN categorias
+                    ON productos.categoria_id = categorias.id
+                ORDER BY $criterio ASC
+            ";
+
+            return $this->conexion->query($sql);
+        } catch (mysqli_sql_exception $e) {
+            throw new Exception(
+                'Error al ordenar los productos: ' . $e->getMessage(),
+                (int) $e->getCode(),
+                $e
+            );
+        }
+    }
+
+    // Productos que contienen la expresión en cualquier campo
+    public function filterProductos(string $expresion): mysqli_result
+    {
+        try {
+            $sql = "
+                SELECT
+                    productos.id,
+                    productos.nombre,
+                    productos.descripcion,
+                    categorias.nombre AS categoria,
+                    productos.stock,
+                    productos.precio
+                FROM productos
+                INNER JOIN categorias
+                    ON productos.categoria_id = categorias.id
+                WHERE CONCAT_WS(' ',
+                    productos.id,
+                    productos.nombre,
+                    productos.descripcion,
+                    categorias.nombre,
+                    productos.stock,
+                    productos.precio
+                ) LIKE ?
+                ORDER BY productos.id ASC
+            ";
+
+            $stmt = $this->conexion->prepare($sql);
+
+            $expresion = '%' . $expresion . '%';
+            $stmt->bind_param('s', $expresion);
+            $stmt->execute();
+
+            return $stmt->get_result();
+        } catch (mysqli_sql_exception $e) {
+            throw new Exception(
+                'Error al filtrar los productos: ' . $e->getMessage(),
+                (int) $e->getCode(),
+                $e
+            );
+        }
     }
 }
